@@ -1,0 +1,100 @@
+<view class="container">
+  <!-- 搜索栏 -->
+  <view class="search-header">
+    <view class="search-input-wrap">
+      <input 
+        class="search-input" 
+        placeholder="搜索店铺或设施" 
+        value="{{keyword}}"
+        bindinput="onInput"
+        bindconfirm="onSearch"
+        focus="{{inputFocus}}"
+      />
+      <view class="search-btn" catchtap="onSearch">
+        <text>🔍</text>
+      </view>
+    </view>
+    <view class="cancel-btn" catchtap="goBack">取消</view>
+  </view>
+
+  <!-- 搜索历史 -->
+  <view class="history-section" wx:if="{{!keyword && historyList.length > 0}}">
+    <view class="section-header">
+      <text class="section-title">搜索历史</text>
+      <text class="clear-history" catchtap="clearHistory">清空</text>
+    </view>
+    <view class="history-tags">
+      <view 
+        wx:for="{{historyList}}" 
+        wx:key="*this" 
+        class="history-tag"
+        catchtap="searchByHistory"
+        data-keyword="{{item}}"
+      >
+        {{item}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 热门搜索 -->
+  <view class="hot-section" wx:if="{{!keyword && (!historyList || historyList.length === 0)}}">
+    <view class="section-header">
+      <text class="section-title">热门搜索</text>
+    </view>
+    <view class="hot-tags">
+      <view 
+        wx:for="{{hotKeywords}}" 
+        wx:key="*this" 
+        class="hot-tag"
+        catchtap="searchByHot"
+        data-keyword="{{item}}"
+      >
+        {{item}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 搜索结果 -->
+  <view class="results-section" wx:if="{{keyword && searchResults.length > 0}}">
+    <view class="section-header">
+      <text class="section-title">搜索结果</text>
+      <text class="result-count">共 {{searchResults.length}} 条</text>
+    </view>
+    <view class="results-list">
+      <view 
+        wx:for="{{searchResults}}" 
+        wx:key="id" 
+        class="result-item"
+        catchtap="selectResult"
+        data-poi="{{item}}"
+      >
+        <view class="result-icon {{getPoiClass(item.category)}}">
+          {{getPoiIcon(item.category)}}
+        </view>
+        <view class="result-info">
+          <view class="result-name">{{item.name}}</view>
+          <view class="result-meta">
+            <text class="result-floor">{{item.floor_name}}</text>
+            <text class="result-category">{{item.category}}</text>
+          </view>
+          <view class="result-guide" wx:if="{{item.text_guide}}">
+            {{item.text_guide}}
+          </view>
+        </view>
+        <view class="result-actions">
+          <view class="guide-btn" catchtap="viewTextGuide" data-poi="{{item}}">
+            📝
+          </view>
+          <text class="result-arrow">›</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 无结果 -->
+  <view class="empty-section" wx:if="{{keyword && (!searchResults || searchResults.length === 0)}}">
+    <view class="empty-icon">🔍</view>
+    <text class="empty-text">未找到相关地点</text>
+    <text class="empty-hint">试试换个关键词？</text>
+  </view>
+</view>

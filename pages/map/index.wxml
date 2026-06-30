@@ -1,0 +1,132 @@
+<view class="container">
+  <!-- 顶部搜索栏 -->
+  <view class="search-bar" bindtap="goToSearch">
+    <view class="search-icon">🔍</view>
+    <text class="search-placeholder">搜索店铺或设施</text>
+  </view>
+
+  <!-- 起点显示 -->
+  <view class="start-point-bar" wx:if="{{startPoint}}">
+    <text class="start-label">起点:</text>
+    <text class="start-name">{{startPoint.name}}</text>
+    <text class="start-floor">({{startPoint.floor_name}})</text>
+    <view class="change-start" catchtap="showStartPointModal">修改</view>
+  </view>
+
+  <!-- 楼层切换 -->
+  <view class="floor-tabs">
+    <view 
+      wx:for="{{floors}}" 
+      wx:key="id"
+      class="floor-tab {{currentFloorId === item.id ? 'active' : ''}}"
+      catchtap="switchFloor"
+      data-floor-id="{{item.id}}"
+    >
+      {{item.floor_name}}
+    </view>
+  </view>
+
+  <!-- 地图区域 -->
+  <view class="map-container">
+    <scroll-view 
+      class="map-scroll"
+      scroll-x
+      scroll-y
+      enhanced
+      :show-scrollbar="false"
+      bindtouchstart="onTouchStart"
+      bindtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+    >
+      <view class="map-wrapper" style="transform: scale({{scale}})">
+        <image 
+          class="floor-map" 
+          src="{{currentFloor ? currentFloor.map_image_url : '/images/default-floor.png'}}" 
+          mode="widthFix"
+          bindload="onMapLoad"
+        />
+        
+        <!-- POI标记 -->
+        <view 
+          wx:for="{{pois}}" 
+          wx:key="id"
+          class="poi-marker {{highlightedPoi && highlightedPoi.id === item.id ? 'highlighted' : ''}}"
+          style="left: {{item.x_coord}}%; top: {{item.y_coord}}%"
+          catchtap="onPoiTap"
+          data-poi="{{item}}"
+        >
+          <view class="poi-label">{{item.name}}</view>
+        </view>
+      </view>
+    </scroll-view>
+    
+    <!-- 指南针 -->
+    <view class="compass">
+      <text class="compass-icon">🧭</text>
+    </view>
+
+    <!-- 缩放控制 -->
+    <view class="zoom-controls">
+      <view class="zoom-btn" catchtap="zoomIn">+</view>
+      <view class="zoom-btn" catchtap="zoomOut">−</view>
+    </view>
+
+    <!-- 高亮提示 -->
+    <view class="highlight-tip" wx:if="{{highlightedPoi}}" catchtap="goToFloorFromHighlight" data-poi="{{highlightedPoi}}">
+      <text>目标: {{highlightedPoi.name}}</text>
+      <text wx:if="{{highlightedPoi.floor_id !== currentFloorId}}" class="switch-hint">点击切换楼层 ›</text>
+    </view>
+  </view>
+
+  <!-- POI详情弹窗 -->
+  <view class="poi-modal" wx:if="{{selectedPoi}}" catchtap="closeModal">
+    <view class="poi-card" catchtap="onCardTap">
+      <view class="poi-card-header">
+        <text class="poi-name">{{selectedPoi.name}}</text>
+        <text class="poi-category">{{selectedPoi.category}}</text>
+      </view>
+      <view class="poi-card-body">
+        <text class="poi-description">{{selectedPoi.description || '暂无描述'}}</text>
+        <view class="poi-guide" wx:if="{{selectedPoi.text_guide}}">
+          <text class="guide-label">导航指引：</text>
+          <text class="guide-content">{{selectedPoi.text_guide}}</text>
+        </view>
+        <view class="poi-floor">
+          <text>所在楼层：{{selectedPoi.floor_name}}</text>
+        </view>
+      </view>
+      <view class="poi-card-footer">
+        <view class="nav-btn" catchtap="startNavigation">开始导航</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 文字导航抽屉 -->
+  <view class="nav-guide-drawer {{showNavGuide ? 'show' : ''}}" catchtap="closeNavGuide">
+    <view class="nav-guide-content" catchtap="onCardTap">
+      <view class="drawer-handle"></view>
+      <view class="drawer-header">
+        <text class="drawer-title">文字导航</text>
+        <text class="drawer-close" catchtap="closeNavGuide">✕</text>
+      </view>
+      <view class="drawer-body">
+        <view class="guide-poi-info" wx:if="{{selectedPoi}}">
+          <text class="guide-poi-name">{{selectedPoi.name}}</text>
+          <text class="guide-poi-floor">{{selectedPoi.floor_name}}</text>
+        </view>
+        <view class="guide-text-box">
+          <text class="guide-text">{{navGuideContent}}</text>
+        </view>
+        <view class="guide-tip">
+          <text class="tip-icon">💡</text>
+          <text class="tip-text">根据实际环境，路线可能有所调整</text>
+        </view>
+      </view>
+      <view class="drawer-footer">
+        <view class="switch-floor-btn" catchtap="switchFloorByNavGuide">
+          切换到目标楼层地图
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

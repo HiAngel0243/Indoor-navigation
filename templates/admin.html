@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>轻自助模式 - 数据录入管理后台</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        
+        /* 头部样式 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px 30px;
+            color: white;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 600;
+            margin: 0;
+        }
+        
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+            margin: 5px 0 0;
+        }
+        
+        /* 主内容区 */
+        .main-content {
+            padding: 30px;
+        }
+        
+        /* 标签页导航 */
+        .nav-tabs-custom {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        
+        .nav-tab {
+            padding: 12px 24px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .nav-tab:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        
+        .nav-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            color: white;
+        }
+        
+        /* 卡片样式 */
+        .panel {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .panel-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .panel-title i {
+            color: #667eea;
+        }
+        
+        /* 按钮样式 */
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+            opacity: 0.95;
+        }
+        
+        .btn-secondary {
+            background: #f5f7fa;
+            border: 1px solid #e0e0e0;
+            color: #666;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .btn-secondary:hover {
+            background: #e8eaed;
+            border-color: #d0d0d0;
+        }
+        
+        .btn-ocr {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn-ocr:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(17, 153, 142, 0.4);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            border: none;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+        
+        .btn-danger:hover {
+            opacity: 0.9;
+        }
+        
+        .btn-edit {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+        }
+        
+        .btn-edit:hover {
+            opacity: 0.9;
+        }
+        
+        /* 画布区域 */
+        .canvas-container {
+            position: relative;
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #f5f7fa;
+            min-height: 400px;
+        }
+        
+        .canvas-container.has-image {
+            border-style: solid;
+            border-color: #667eea;
+            background: white;
+        }
+        
+        .floor-image {
+            width: 100%;
+            display: block;
+            cursor: crosshair;
+            background: white;
+        }
+        
+        .canvas-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none;
+            background: transparent;
+        }
+        
+        /* 矩形选区 */
+        .selection-box {
+            position: absolute;
+            border: 2px dashed #ee0a24;
+            background: rgba(238, 10, 36, 0.1);
+            pointer-events: none;
+        }
+        
+        .selection-box::before {
+            content: '';
+            position: absolute;
+            top: -6px;
+            left: -6px;
+            width: 10px;
+            height: 10px;
+            background: #ee0a24;
+            border-radius: 50%;
+        }
+        
+        .selection-box::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            right: -6px;
+            width: 10px;
+            height: 10px;
+            background: #ee0a24;
+            border-radius: 50%;
+        }
+        
+        /* 点击标记点 */
+        .click-marker {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #ee0a24;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+        
+        .click-marker::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 28px;
+            height: 28px;
+            border: 2px solid #ee0a24;
+            border-radius: 50%;
+            animation: pulse 1.5s ease-out infinite;
+        }
+        
+        @keyframes pulse {
+            0% { width: 16px; height: 16px; opacity: 1; }
+            100% { width: 40px; height: 40px; opacity: 0; }
+        }
+        
+        /* POI标记在画布上 */
+        .poi-marker {
+            position: absolute;
+            width: auto;
+            height: auto;
+            transform: translate(0, 0);
+            cursor: pointer;
+            pointer-events: auto;
+            z-index: 10;
+        }
+        
+        .poi-marker-label {
+            font-size: 12px;
+            color: #333;
+            background: rgba(255, 255, 255, 0.75);
+            padding: 3px 8px;
+            border-radius: 4px;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            font-weight: 500;
+            max-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        
+        .poi-marker:hover .poi-marker-label {
+            background: rgba(238, 10, 36, 0.9);
+            color: #fff;
+        }
+        
+        .poi-marker.selected .poi-marker-label {
+            background: rgba(238, 10, 36, 0.95);
+            color: #fff;
+            box-shadow: 0 0 0 2px rgba(238, 10, 36, 0.3), 0 2px 8px rgba(0,0,0,0.2);
+        }
+        
+        /* 上传区域 */
+        .upload-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-area:hover {
+            background: #f0f2f5;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: #999;
+            margin-bottom: 12px;
+        }
+        
+        .upload-text {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .upload-hint {
+            font-size: 12px;
+            color: #999;
+            margin-top: 8px;
+        }
+        
+        /* 表单样式 */
+        .form-group {
+            margin-bottom: 16px;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+            box-sizing: border-box;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .form-select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+        
+        .form-textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            min-height: 80px;
+            resize: vertical;
+            box-sizing: border-box;
+        }
+        
+        /* OCR相关 */
+        .ocr-section {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .ocr-preview {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .ocr-preview img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .ocr-progress {
+            background: #f5f7fa;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .ocr-progress-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 12px;
+        }
+        
+        .ocr-progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            transition: width 0.3s;
+            width: 0%;
+        }
+        
+        .ocr-status {
+            font-size: 14px;
+            color: #666;
+            margin-top: 8px;
+        }
+        
+        .ocr-result-display {
+            background: #fff8f0;
+            border-left: 4px solid #ff9800;
+            padding: 16px;
+            border-radius: 0 8px 8px 0;
+            margin-top: 16px;
+        }
+        
+        .ocr-text-result {
+            font-size: 14px;
+            line-height: 1.8;
+            color: #333;
+            word-break: break-all;
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        /* 坐标显示 */
+        .coords-display {
+            display: flex;
+            gap: 16px;
+            padding: 12px 16px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        
+        .coord-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .coord-label {
+            font-size: 12px;
+            color: #1976d2;
+            font-weight: 500;
+        }
+        
+        .coord-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #0d47a1;
+            font-family: monospace;
+        }
+        
+        /* POI列表表格 */
+        .poi-table-container {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        
+        .poi-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .poi-table th {
+            background: #f8f9fa;
+            padding: 12px 16px;
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            border-bottom: 2px solid #e0e0e0;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+        
+        .poi-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 13px;
+            color: #666;
+            vertical-align: middle;
+        }
+        
+        .poi-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .poi-table tr.selected {
+            background: #e3f2fd;
+        }
+        
+        .poi-name-cell {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .poi-coords {
+            font-family: monospace;
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .category-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .category-shop { background: #e3f2fd; color: #1976d2; }
+        .category-food { background: #fff3e0; color: #f57c00; }
+        .category-toilet { background: #f3e5f5; color: #7b1fa2; }
+        .category-elevator { background: #e8f5e9; color: #388e3c; }
+        .category-entrance { background: #e0f7fa; color: #00838f; }
+        .category-atm { background: #fce4ec; color: #c2185b; }
+        .category-other { background: #eceff1; color: #546e7a; }
+        
+        .floor-badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .poi-actions {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .empty-list {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .empty-list-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+        
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            top: 100px;
+            right: 30px;
+            z-index: 9999;
+        }
+        
+        .toast {
+            min-width: 300px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            margin-bottom: 12px;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(100%); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .toast-success { background: linear-gradient(135deg, #81c784 0%, #4caf50 100%); }
+        .toast-error { background: linear-gradient(135deg, #ef5350 0%, #e53935 100%); }
+        .toast-info { background: linear-gradient(135deg, #64b5f6 0%, #2196f3 100%); }
+        
+        /* 场景列表 */
+        .scene-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+        
+        .scene-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+        
+        .scene-item:hover {
+            background: #f5f7fa;
+        }
+        
+        .scene-item.active {
+            background: #e3f2fd;
+            border-color: #90caf9;
+        }
+        
+        .scene-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .scene-floor {
+            font-size: 11px;
+            color: #999;
+        }
+        
+        /* 搜索框 */
+        .search-box {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        
+        .search-box input {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        /* 模态框 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+        
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            transform: scale(0.9);
+            transition: transform 0.3s;
+        }
+        
+        .modal-overlay.show .modal-content {
+            transform: scale(1);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #f5f7fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 18px;
+            color: #666;
+            transition: all 0.3s;
+        }
+        
+        .modal-close:hover {
+            background: #e0e0e0;
+        }
+        
+        /* 响应式 */
+        @media (max-width: 992px) {
+            .main-content { padding: 15px; }
+            .panel { padding: 16px; }
+            .ocr-section { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部 -->
+    <div class="header">
+        <h1>📸 轻自助模式 - 数据录入管理后台</h1>
+        <p>可视化打点 | OCR识别 | POI数据管理</p>
+    </div>
+    
+    <!-- 主内容区 -->
+    <div class="main-content">
+        <!-- 标签页导航 -->
+        <div class="nav-tabs-custom">
+            <div class="nav-tab active" data-tab="edit">
+                <span>📍</span> 编辑模式
+            </div>
+            <div class="nav-tab" data-tab="list">
+                <span>📋</span> POI列表
+            </div>
+        </div>
+        
+        <!-- 编辑模式 -->
+        <div id="editPanel" class="tab-content">
+            <div class="row">
+                <!-- 左侧：底图打点区 -->
+                <div class="col-lg-8">
+                    <!-- 场景与底图管理 -->
+                    <div class="panel">
+                        <div class="panel-title">
+                            <i>🏬</i> 场景与底图管理
+                        </div>
+                        
+                        <!-- 场景选择 -->
+                        <div class="mb-4">
+                            <label>选择场景</label>
+                            <div class="scene-list" id="sceneList"></div>
+                        </div>
+                        
+                        <!-- 楼层选择与创建 -->
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label>选择楼层</label>
+                                <button class="btn btn-primary btn-sm" onclick="showCreateFloorModal()">➕ 添加楼层</button>
+                            </div>
+                            <div class="floor-list" id="floorList" style="max-height: 120px; overflow-y: auto;"></div>
+                        </div>
+                        
+                        <!-- 底图上传与展示 -->
+                        <div class="canvas-container" id="canvasContainer">
+                            <div class="upload-area" id="uploadArea">
+                                <div class="upload-icon">🖼️</div>
+                                <div class="upload-text">点击或拖拽上传楼层底图</div>
+                                <div class="upload-hint">支持 JPG、PNG 格式，建议尺寸 1200×800</div>
+                            </div>
+                            <img id="floorImage" class="floor-image" style="display: none;">
+                            <div class="canvas-overlay" id="canvasOverlay"></div>
+                        </div>
+                        
+                        <input type="file" id="floorImageInput" accept="image/jpeg,image/png" style="display: none;">
+                        
+                        <div class="mt-4 d-flex gap-4">
+                            <button class="btn btn-secondary flex-1" onclick="clearCanvas()">🗑️ 清空画布</button>
+                            <button class="btn btn-primary flex-1" onclick="uploadFloorImage()">📤 上传底图</button>
+                        </div>
+                    </div>
+                    
+                    <!-- OCR拍照识别 -->
+                    <div class="panel">
+                        <div class="panel-title">
+                            <i>📷</i> OCR 文字识别
+                        </div>
+                        
+                        <div class="ocr-section">
+                            <div class="ocr-preview">
+                                <img id="ocrPreviewImage" style="display: none;">
+                                <div id="ocrUploadPrompt" style="padding: 40px; text-align: center; background: #f5f7fa; border-radius: 8px; color: #999;">
+                                    <div style="font-size: 32px; margin-bottom: 8px;">📷</div>
+                                    <div>上传图片以识别文字</div>
+                                </div>
+                            </div>
+                            <div style="flex: 1;">
+                                <button class="btn btn-ocr w-100" onclick="uploadOCRImage()">🔍 上传图片识别文字</button>
+                                <input type="file" id="ocrImageInput" accept="image/*" style="display: none;">
+                                
+                                <div id="ocrProgress" class="ocr-progress" style="display: none; margin-top: 16px;">
+                                    <div class="ocr-status" id="ocrStatus">正在初始化识别引擎...</div>
+                                    <div class="ocr-progress-bar">
+                                        <div class="ocr-progress-fill" id="ocrProgressFill"></div>
+                                    </div>
+                                </div>
+                                
+                                <div id="ocrResultDisplay" class="ocr-result-display" style="display: none; margin-top: 16px;">
+                                    <div style="font-weight: 600; margin-bottom: 8px; color: #e65100;">🔍 识别结果：</div>
+                                    <div class="ocr-text-result" id="ocrTextResult"></div>
+                                    <button class="btn btn-primary w-100 mt-3" onclick="applyOCRResult()">✅ 应用到表单</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 右侧：信息录入表单 -->
+                <div class="col-lg-4">
+                    <div class="panel">
+                        <div class="panel-title">
+                            <i>📝</i> POI 信息录入
+                        </div>
+                        
+                        <!-- 坐标显示 -->
+                        <div class="coords-display">
+                            <div class="coord-item">
+                                <span class="coord-label">X:</span>
+                                <span class="coord-value" id="coordX">0.00</span>
+                            </div>
+                            <div class="coord-item">
+                                <span class="coord-label">Y:</span>
+                                <span class="coord-value" id="coordY">0.00</span>
+                            </div>
+                            <div class="coord-item">
+                                <span class="coord-label">宽:</span>
+                                <span class="coord-value" id="coordW">0.00</span>
+                            </div>
+                            <div class="coord-item">
+                                <span class="coord-label">高:</span>
+                                <span class="coord-value" id="coordH">0.00</span>
+                            </div>
+                        </div>
+                        
+                        <form id="poiForm">
+                            <!-- 名称 -->
+                            <div class="form-group">
+                                <label>POI 名称 *</label>
+                                <input type="text" class="form-control" id="poiName" name="name" required placeholder="例如：星巴克">
+                            </div>
+                            
+                            <!-- 别名 -->
+                            <div class="form-group">
+                                <label>别名（逗号分隔）</label>
+                                <input type="text" class="form-control" id="poiAliases" name="aliases" placeholder="例如：Starbucks,星爸爸">
+                            </div>
+                            
+                            <!-- 类别 -->
+                            <div class="form-group">
+                                <label>类别 *</label>
+                                <select class="form-control form-select" id="poiCategory" name="category" required>
+                                    <option value="">请选择类别</option>
+                                    <option value="shop">🏪 店铺</option>
+                                    <option value="food">🍔 餐饮</option>
+                                    <option value="toilet">🚻 卫生间</option>
+                                    <option value="elevator">🛗 电梯</option>
+                                    <option value="entrance">🚪 入口</option>
+                                    <option value="atm">🏧 ATM</option>
+                                    <option value="other">📌 其他</option>
+                                </select>
+                            </div>
+                            
+                            <!-- 楼层 -->
+                            <div class="form-group">
+                                <label>楼层 *</label>
+                                <select class="form-control form-select" id="poiFloor" name="floor" required>
+                                    <option value="1">1F - 一楼</option>
+                                    <option value="2">2F - 二楼</option>
+                                    <option value="3">3F - 三楼</option>
+                                    <option value="B1">B1 - 负一楼</option>
+                                    <option value="B2">B2 - 负二楼</option>
+                                </select>
+                            </div>
+                            
+                            <!-- 营业时间 -->
+                            <div class="form-group">
+                                <label>营业时间</label>
+                                <input type="text" class="form-control" id="poiHours" name="hours" placeholder="例如：10:00-22:00">
+                            </div>
+                            
+                            <!-- 简介 -->
+                            <div class="form-group">
+                                <label>简介</label>
+                                <textarea class="form-control form-textarea" id="poiDesc" name="description" placeholder="简要描述..."></textarea>
+                            </div>
+                            
+                            <!-- 文字导航话术 -->
+                            <div class="form-group">
+                                <label>文字导航话术</label>
+                                <textarea class="form-control form-textarea" id="poiGuide" name="text_guide" placeholder="例如：请面向北方直行50米..."></textarea>
+                            </div>
+                            
+                            <!-- 隐藏字段 -->
+                            <input type="hidden" id="coordXInput" name="x_coord">
+                            <input type="hidden" id="coordYInput" name="y_coord">
+                            <input type="hidden" id="coordWidthInput" name="width">
+                            <input type="hidden" id="coordHeightInput" name="height">
+                            <input type="hidden" id="sceneIdInput" name="scene_id" value="1">
+                            <input type="hidden" id="floorIdInput" name="floor_id" value="1">
+                            <input type="hidden" id="editPoiId" name="edit_id" value="">
+                            
+                            <!-- 按钮 -->
+                            <div class="d-flex gap-3">
+                                <button type="button" class="btn btn-secondary flex-1" onclick="resetForm()">🔄 重置</button>
+                                <button type="submit" class="btn btn-primary flex-1" id="saveBtn">💾 保存</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- POI列表模式 -->
+        <div id="listPanel" class="tab-content" style="display: none;">
+            <div class="panel">
+                <div class="panel-title">
+                    <i>📋</i> POI 数据列表
+                </div>
+                
+                <!-- 搜索和筛选 -->
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="搜索POI名称..." oninput="filterPOIList()">
+                    <select class="form-control form-select" style="width: 150px;" id="filterCategory" onchange="filterPOIList()">
+                        <option value="">全部分类</option>
+                        <option value="shop">🏪 店铺</option>
+                        <option value="food">🍔 餐饮</option>
+                        <option value="toilet">🚻 卫生间</option>
+                        <option value="elevator">🛗 电梯</option>
+                        <option value="entrance">🚪 入口</option>
+                        <option value="atm">🏧 ATM</option>
+                        <option value="other">📌 其他</option>
+                    </select>
+                    <select class="form-control form-select" style="width: 120px;" id="filterFloor" onchange="filterPOIList()">
+                        <option value="">全部楼层</option>
+                        <option value="1">1F</option>
+                        <option value="2">2F</option>
+                        <option value="3">3F</option>
+                        <option value="B1">B1</option>
+                        <option value="B2">B2</option>
+                    </select>
+                    <button class="btn btn-secondary" onclick="loadPOIList()">🔄 刷新</button>
+                </div>
+                
+                <!-- POI表格 -->
+                <div class="poi-table-container">
+                    <table class="poi-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>名称</th>
+                                <th>别名</th>
+                                <th>类别</th>
+                                <th>楼层</th>
+                                <th>坐标</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="poiTableBody">
+                            <tr><td colspan="7" class="empty-list"><div class="empty-list-icon">📋</div>加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- 统计信息 -->
+                <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #e0e0e0; color: #666; font-size: 13px;">
+                    共 <span id="poiCount">0</span> 条POI数据
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 创建楼层模态框 -->
+    <div class="modal-overlay" id="createFloorModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">➕ 添加楼层</div>
+                <div class="modal-close" onclick="closeCreateFloorModal()">×</div>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <div class="form-group">
+                    <label>楼层名称</label>
+                    <input type="text" class="form-control" id="newFloorName" placeholder="例如：1F">
+                </div>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-secondary flex-1" onclick="closeCreateFloorModal()">取消</button>
+                <button class="btn btn-primary flex-1" onclick="createFloor()">确认添加</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 编辑场景模态框 -->
+    <div class="modal-overlay" id="editSceneModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">📝 编辑场景</div>
+                <div class="modal-close" onclick="closeEditSceneModal()">×</div>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <input type="hidden" id="editSceneId">
+                <div class="form-group">
+                    <label>场景名称</label>
+                    <input type="text" class="form-control" id="editSceneName">
+                </div>
+                <div class="form-group">
+                    <label>场景类型</label>
+                    <select class="form-control" id="editSceneType">
+                        <option value="mall">🏪 商场</option>
+                        <option value="hospital">🏥 医院</option>
+                        <option value="other">📍 其他</option>
+                    </select>
+                </div>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-secondary flex-1" onclick="closeEditSceneModal()">取消</button>
+                <button class="btn btn-primary flex-1" onclick="updateScene()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除场景确认模态框 -->
+    <div class="modal-overlay" id="deleteSceneModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">⚠️ 删除场景</div>
+                <div class="modal-close" onclick="closeDeleteSceneModal()">×</div>
+            </div>
+            <div style="margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 48px; margin-bottom: 16px;">🗑️</div>
+                <p>确定要删除该场景吗？<br>删除后该场景下的所有楼层和POI数据都将被删除，无法恢复。</p>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-secondary flex-1" onclick="closeDeleteSceneModal()">取消</button>
+                <button class="btn btn-danger flex-1" onclick="deleteScene()">确认删除</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 编辑楼层模态框 -->
+    <div class="modal-overlay" id="editFloorModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">📝 编辑楼层</div>
+                <div class="modal-close" onclick="closeEditFloorModal()">×</div>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <input type="hidden" id="editFloorId">
+                <div class="form-group">
+                    <label>楼层名称</label>
+                    <input type="text" class="form-control" id="editFloorName">
+                </div>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-secondary flex-1" onclick="closeEditFloorModal()">取消</button>
+                <button class="btn btn-primary flex-1" onclick="updateFloor()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除楼层确认模态框 -->
+    <div class="modal-overlay" id="deleteFloorModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">⚠️ 删除楼层</div>
+                <div class="modal-close" onclick="closeDeleteFloorModal()">×</div>
+            </div>
+            <div style="margin-bottom: 20px; text-align: center;">
+                <div style="font-size: 48px; margin-bottom: 16px;">🗑️</div>
+                <p>确定要删除该楼层吗？<br>删除后该楼层下的所有POI数据都将被删除，无法恢复。</p>
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-secondary flex-1" onclick="closeDeleteFloorModal()">取消</button>
+                <button class="btn btn-danger flex-1" onclick="deleteFloor()">确认删除</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除确认模态框 -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">⚠️ 确认删除</div>
+                <div class="modal-close" onclick="closeDeleteModal()">×</div>
+            </div>
+            <div style="color: #666; margin-bottom: 20px;">
+                确定要删除 "<strong id="deletePoiName"></strong>" 吗？<br>
+                此操作不可撤销。
+            </div>
+            <div style="display: flex; gap: 12px;">
+                <button class="btn btn-secondary flex-1" onclick="closeDeleteModal()">取消</button>
+                <button class="btn btn-danger flex-1" id="confirmDeleteBtn" onclick="confirmDelete()">确认删除</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast 容器 -->
+    <div class="toast-container" id="toastContainer"></div>
+    
+    <!-- Tesseract.js OCR -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 全局状态
+        const state = {
+            poiList: [],
+            filteredPOIList: [],
+            currentPOI: null,
+            editingId: null,
+            deletingId: null,
+            ocrResult: null,
+            imageLoaded: false,
+            imageWidth: 0,
+            imageHeight: 0,
+            selectionStart: null,
+            isSelecting: false,
+            markers: []
+        };
+        
+        // 类别图标映射
+        const categoryIcons = {
+            shop: '🏪', food: '🍔', toilet: '🚻', elevator: '🛗', entrance: '🚪', atm: '🏧', other: '📌'
+        };
+        
+        const categoryNames = {
+            shop: '店铺', food: '餐饮', toilet: '卫生间', elevator: '电梯', entrance: '入口', atm: 'ATM', other: '其他'
+        };
+        
+        const categoryColors = {
+            shop: '#e3f2fd', food: '#fff3e0', toilet: '#f3e5f5', elevator: '#e8f5e9', entrance: '#e0f7fa', atm: '#fce4ec', other: '#eceff1'
+        };
+        
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', function() {
+            initEventListeners();
+            loadScenes();
+            loadPOIList();
+        });
+        
+        // 初始化事件监听
+        function initEventListeners() {
+            // 标签页切换
+            document.querySelectorAll('.nav-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabName = this.dataset.tab;
+                    switchTab(tabName);
+                });
+            });
+            
+            // 底图上传
+            document.getElementById('uploadArea').addEventListener('click', uploadFloorImage);
+            document.getElementById('floorImageInput').addEventListener('change', onFloorImageSelected);
+            
+            // 画布交互
+            document.getElementById('canvasContainer').addEventListener('click', onCanvasClick);
+            document.getElementById('canvasContainer').addEventListener('mousedown', onCanvasMouseDown);
+            document.getElementById('canvasContainer').addEventListener('mousemove', onCanvasMouseMove);
+            document.getElementById('canvasContainer').addEventListener('mouseup', onCanvasMouseUp);
+            document.getElementById('canvasContainer').addEventListener('mouseleave', onCanvasMouseUp);
+            
+            // OCR
+            document.getElementById('ocrImageInput').addEventListener('change', onOCRImageSelected);
+            
+            // 表单提交
+            document.getElementById('poiForm').addEventListener('submit', onFormSubmit);
+        }
+        
+        // 标签页切换
+        function switchTab(tabName) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            
+            document.getElementById('editPanel').style.display = tabName === 'edit' ? 'block' : 'none';
+            document.getElementById('listPanel').style.display = tabName === 'list' ? 'block' : 'none';
+            
+            if (tabName === 'list') {
+                loadPOIList();
+            }
+        }
+        
+        // 加载场景列表（真实API）
+        async function loadScenes() {
+            try {
+                const response = await fetch('/admin/scenes');
+                const data = await response.json();
+                const scenes = data.scenes || [];
+                
+                if (scenes.length === 0) {
+                    document.getElementById('sceneList').innerHTML = `
+                        <div class="empty-list" style="padding: 20px;">
+                            <div style="font-size: 24px; margin-bottom: 8px;">🏬</div>
+                            <div style="font-size: 13px;">暂无场景，<a href="#" onclick="createDefaultScene(); return false;">点击创建默认场景</a></div>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                document.getElementById('sceneList').innerHTML = scenes.map((s, i) => `
+                    <div class="scene-item ${i === 0 ? 'active' : ''}" data-scene-id="${s.id}">
+                        <div onclick="selectScene(${s.id})" style="flex: 1;">
+                            <div class="scene-name">${s.name}</div>
+                            <div class="scene-floor">${s.scene_type === 'mall' ? '🏪 商场' : s.scene_type === 'hospital' ? '🏥 医院' : '📍 其他'}</div>
+                        </div>
+                        <div class="scene-actions" style="display: flex; gap: 4px;">
+                            <button class="btn-edit" onclick="showEditSceneModal(${s.id}, '${s.name}', '${s.scene_type || 'mall'}')">编辑</button>
+                            <button class="btn-danger" onclick="showDeleteSceneModal(${s.id})">删除</button>
+                        </div>
+                    </div>
+                `).join('');
+                
+                if (scenes.length > 0) {
+                    selectScene(scenes[0].id);
+                }
+            } catch (error) {
+                console.error('加载场景失败:', error);
+                showToast('❌ 加载场景失败', 'error');
+            }
+        }
+        
+        async function createDefaultScene() {
+            try {
+                await fetch('/admin/scene', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: '测试场景', scene_type: 'mall', default_start_name: '主入口' })
+                });
+                await loadScenes();
+                showToast('✅ 默认场景已创建', 'success');
+            } catch (error) {
+                console.error('创建场景失败:', error);
+                showToast('❌ 创建场景失败', 'error');
+            }
+        }
+        
+        async function selectScene(id) {
+            document.querySelectorAll('.scene-item').forEach(s => s.classList.remove('active'));
+            const el = document.querySelector(`[data-scene-id="${id}"]`);
+            if (el) el.classList.add('active');
+            document.getElementById('sceneIdInput').value = id;
+            
+            // 加载该场景的楼层和底图
+            await loadSceneFloors(id);
+            showToast('✅ 已切换场景', 'success');
+        }
+        
+        async function loadSceneFloors(sceneId) {
+            try {
+                const response = await fetch(`/admin/scene/${sceneId}/floors`);
+                const data = await response.json();
+                const floors = data.floors || [];
+                
+                // 渲染楼层列表
+                if (floors.length === 0) {
+                    document.getElementById('floorList').innerHTML = `
+                        <div class="empty-list" style="padding: 15px;">
+                            <div style="font-size: 18px; margin-bottom: 4px;">🗺️</div>
+                            <div style="font-size: 12px;">暂无楼层，点击上方按钮添加</div>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                document.getElementById('floorList').innerHTML = floors.map((f, i) => `
+                    <div class="scene-item ${i === 0 ? 'active' : ''}" data-floor-id="${f.id}">
+                        <div onclick="selectFloor(${f.id})" style="flex: 1;">
+                            <div class="scene-name">${f.floor_name}</div>
+                            <div class="scene-floor">${f.map_image_url ? '✅ 已上传底图' : '❌ 无底图'}</div>
+                        </div>
+                        <div class="scene-actions" style="display: flex; gap: 4px;">
+                            <button class="btn-edit" onclick="showEditFloorModal(${f.id}, '${f.floor_name}')">编辑</button>
+                            <button class="btn-danger" onclick="showDeleteFloorModal(${f.id})">删除</button>
+                        </div>
+                    </div>
+                `).join('');
+                
+                // 选择第一个楼层
+                selectFloor(floors[0].id);
+            } catch (error) {
+                console.error('加载楼层失败:', error);
+            }
+        }
+        
+        async function selectFloor(floorId) {
+            document.querySelectorAll('.floor-list .scene-item').forEach(s => s.classList.remove('active'));
+            const el = document.querySelector(`.floor-list [data-floor-id="${floorId}"]`);
+            if (el) el.classList.add('active');
+            document.getElementById('floorIdInput').value = floorId;
+            
+            // 获取楼层信息
+            const sceneId = document.getElementById('sceneIdInput').value;
+            try {
+                const response = await fetch(`/admin/scene/${sceneId}/floors`);
+                const data = await response.json();
+                const floor = data.floors.find(f => f.id == floorId);
+                
+                if (floor) {
+                    document.getElementById('poiFloor').value = floor.floor_name.replace('F', '');
+                    
+                    // 如果有底图，显示出来
+                    if (floor.map_image_url) {
+                        const img = document.getElementById('floorImage');
+                        // 确保路径正确 - 如果是相对路径则保持，如果是绝对路径则使用
+                        img.src = floor.map_image_url;
+                        img.style.display = 'block';
+                        document.getElementById('uploadArea').style.display = 'none';
+                        
+                        // 添加图片加载错误处理
+                        img.onerror = function() {
+                            console.error('底图加载失败:', floor.map_image_url);
+                            img.style.display = 'none';
+                            document.getElementById('uploadArea').style.display = 'flex';
+                            document.getElementById('canvasContainer').classList.remove('has-image');
+                            state.imageLoaded = false;
+                            showToast('⚠️ 底图加载失败，请重新上传', 'info');
+                        };
+                        
+                        img.onload = function() {
+                            document.getElementById('canvasContainer').classList.add('has-image');
+                            state.imageLoaded = true;
+                            renderPOIMarkers();
+                        };
+                        
+                        document.getElementById('canvasContainer').classList.add('has-image');
+                        state.imageLoaded = true;
+                    } else {
+                        document.getElementById('floorImage').style.display = 'none';
+                        document.getElementById('uploadArea').style.display = 'flex';
+                        document.getElementById('canvasContainer').classList.remove('has-image');
+                        state.imageLoaded = false;
+                    }
+                }
+                
+                // 加载该楼层的POI
+                await loadPOIList();
+            } catch (error) {
+                console.error('选择楼层失败:', error);
+            }
+        }
+        
+        function showCreateFloorModal() {
+            document.getElementById('newFloorName').value = '';
+            document.getElementById('createFloorModal').classList.add('show');
+        }
+        
+        function closeCreateFloorModal() {
+            document.getElementById('createFloorModal').classList.remove('show');
+        }
+        
+        async function createFloor() {
+            const sceneId = document.getElementById('sceneIdInput').value;
+            const floorName = document.getElementById('newFloorName').value.trim();
+            
+            if (!floorName) {
+                showToast('⚠️ 请输入楼层名称', 'info');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/admin/floor?scene_id=${sceneId}&floor_name=${floorName}`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    closeCreateFloorModal();
+                    await loadSceneFloors(sceneId);
+                    showToast('✅ 楼层创建成功', 'success');
+                } else {
+                    showToast('❌ 创建失败', 'error');
+                }
+            } catch (error) {
+                console.error('创建楼层失败:', error);
+                showToast('❌ 创建楼层失败', 'error');
+            }
+        }
+        
+        // ===== 场景编辑删除 =====
+        function showEditSceneModal(id, name, type) {
+            document.getElementById('editSceneId').value = id;
+            document.getElementById('editSceneName').value = name;
+            document.getElementById('editSceneType').value = type;
+            document.getElementById('editSceneModal').classList.add('show');
+        }
+        
+        function closeEditSceneModal() {
+            document.getElementById('editSceneModal').classList.remove('show');
+        }
+        
+        async function updateScene() {
+            const id = document.getElementById('editSceneId').value;
+            const name = document.getElementById('editSceneName').value.trim();
+            const type = document.getElementById('editSceneType').value;
+            
+            if (!name) {
+                showToast('⚠️ 请输入场景名称', 'info');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/admin/scene/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, scene_type: type })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    closeEditSceneModal();
+                    await loadScenes();
+                    showToast('✅ 场景更新成功', 'success');
+                } else {
+                    showToast('❌ 更新失败', 'error');
+                }
+            } catch (error) {
+                console.error('更新场景失败:', error);
+                showToast('❌ 更新场景失败', 'error');
+            }
+        }
+        
+        let deletingSceneId = null;
+        function showDeleteSceneModal(id) {
+            deletingSceneId = id;
+            document.getElementById('deleteSceneModal').classList.add('show');
+        }
+        
+        function closeDeleteSceneModal() {
+            document.getElementById('deleteSceneModal').classList.remove('show');
+            deletingSceneId = null;
+        }
+        
+        async function deleteScene() {
+            if (!deletingSceneId) return;
+            
+            try {
+                const response = await fetch(`/admin/scene/${deletingSceneId}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    closeDeleteSceneModal();
+                    await loadScenes();
+                    showToast('✅ 场景已删除', 'success');
+                } else {
+                    showToast('❌ 删除失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('删除场景失败:', error);
+                showToast('❌ 删除场景失败', 'error');
+            }
+        }
+        
+        // ===== 楼层编辑删除 =====
+        function showEditFloorModal(id, name) {
+            document.getElementById('editFloorId').value = id;
+            document.getElementById('editFloorName').value = name;
+            document.getElementById('editFloorModal').classList.add('show');
+        }
+        
+        function closeEditFloorModal() {
+            document.getElementById('editFloorModal').classList.remove('show');
+        }
+        
+        async function updateFloor() {
+            const id = document.getElementById('editFloorId').value;
+            const name = document.getElementById('editFloorName').value.trim();
+            
+            if (!name) {
+                showToast('⚠️ 请输入楼层名称', 'info');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/admin/floor/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ floor_name: name })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    closeEditFloorModal();
+                    const sceneId = document.getElementById('sceneIdInput').value;
+                    await loadSceneFloors(sceneId);
+                    showToast('✅ 楼层更新成功', 'success');
+                } else {
+                    showToast('❌ 更新失败', 'error');
+                }
+            } catch (error) {
+                console.error('更新楼层失败:', error);
+                showToast('❌ 更新楼层失败', 'error');
+            }
+        }
+        
+        let deletingFloorId = null;
+        function showDeleteFloorModal(id) {
+            deletingFloorId = id;
+            document.getElementById('deleteFloorModal').classList.add('show');
+        }
+        
+        function closeDeleteFloorModal() {
+            document.getElementById('deleteFloorModal').classList.remove('show');
+            deletingFloorId = null;
+        }
+        
+        async function deleteFloor() {
+            if (!deletingFloorId) return;
+            
+            try {
+                const response = await fetch(`/admin/floor/${deletingFloorId}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    closeDeleteFloorModal();
+                    const sceneId = document.getElementById('sceneIdInput').value;
+                    await loadSceneFloors(sceneId);
+                    showToast('✅ 楼层已删除', 'success');
+                } else {
+                    showToast('❌ 删除失败: ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('删除楼层失败:', error);
+                showToast('❌ 删除楼层失败', 'error');
+            }
+        }
+        
+        // 底图上传
+        function uploadFloorImage() {
+            document.getElementById('floorImageInput').click();
+        }
+        
+        async function onFloorImageSelected(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const floorId = document.getElementById('floorIdInput').value;
+            if (!floorId) {
+                showToast('⚠️ 请先创建楼层', 'info');
+                return;
+            }
+            
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('floorImage').src = event.target.result;
+                document.getElementById('floorImage').style.display = 'block';
+                document.getElementById('uploadArea').style.display = 'none';
+                document.getElementById('canvasContainer').classList.add('has-image');
+            };
+            reader.readAsDataURL(file);
+            
+            // 上传到服务器
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch(`/admin/floor/${floorId}/upload-map`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    state.imageLoaded = true;
+                    clearCanvas();
+                    renderPOIMarkers();
+                    showToast('✅ 底图上传成功', 'success');
+                } else {
+                    showToast('❌ ' + data.message, 'error');
+                }
+            } catch (error) {
+                console.error('上传失败:', error);
+                showToast('❌ 底图上传失败', 'error');
+            }
+        }
+        
+        // OCR识别
+        function uploadOCRImage() {
+            document.getElementById('ocrImageInput').click();
+        }
+        
+        async function onOCRImageSelected(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                document.getElementById('ocrPreviewImage').src = event.target.result;
+                document.getElementById('ocrPreviewImage').style.display = 'block';
+                document.getElementById('ocrUploadPrompt').style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+            
+            // 开始OCR
+            const progress = document.getElementById('ocrProgress');
+            const status = document.getElementById('ocrStatus');
+            const progressFill = document.getElementById('ocrProgressFill');
+            progress.style.display = 'block';
+            
+            try {
+                const result = await Tesseract.recognize(file, 'chi_sim+eng', {
+                    logger: m => {
+                        if (m.status === 'recognizing text') {
+                            const percent = Math.round(m.progress * 100);
+                            progressFill.style.width = percent + '%';
+                            status.textContent = `正在识别文字... ${percent}%`;
+                        } else {
+                            status.textContent = m.status;
+                        }
+                    }
+                });
+                
+                state.ocrResult = result.data.text;
+                document.getElementById('ocrTextResult').textContent = result.data.text || '未识别到文字';
+                document.getElementById('ocrResultDisplay').style.display = 'block';
+                progress.style.display = 'none';
+                showToast('🔍 文字识别完成', 'success');
+                
+            } catch (error) {
+                console.error('OCR Error:', error);
+                showToast('❌ 文字识别失败', 'error');
+                progress.style.display = 'none';
+            }
+        }
+        
+        // 应用OCR结果到表单
+        function applyOCRResult() {
+            if (!state.ocrResult) return;
+            
+            const text = state.ocrResult.trim();
+            const lines = text.split('\n').filter(l => l.trim());
+            
+            // 简单智能提取
+            let name = '';
+            let hours = '';
+            
+            // 尝试提取第一行作为名称
+            if (lines.length > 0) {
+                name = lines[0].replace(/[^\u4e00-\u9fa5a-zA-Z0-9]/g, '').substring(0, 20);
+            }
+            
+            // 尝试提取营业时间
+            const hourMatch = text.match(/(\d{1,2}:?\d{0,2}[-~]\d{1,2}:?\d{0,2})/);
+            if (hourMatch) {
+                hours = hourMatch[1].replace('~', '-');
+            }
+            
+            // 智能判断类别
+            let category = 'other';
+            const lowerText = text.toLowerCase();
+            if (lowerText.includes('咖啡') || lowerText.includes('茶') || lowerText.includes('餐厅') || lowerText.includes('快餐')) {
+                category = 'food';
+            } else if (lowerText.includes('厕所') || lowerText.includes('卫生间') || lowerText.includes('洗手间')) {
+                category = 'toilet';
+            } else if (lowerText.includes('电梯')) {
+                category = 'elevator';
+            } else if (lowerText.includes('入口') || lowerText.includes('出口')) {
+                category = 'entrance';
+            } else if (lowerText.includes('银行') || lowerText.includes('atm')) {
+                category = 'atm';
+            } else if (lowerText.includes('店') || lowerText.includes('专柜')) {
+                category = 'shop';
+            }
+            
+            // 填充表单
+            document.getElementById('poiName').value = name;
+            document.getElementById('poiHours').value = hours;
+            document.getElementById('poiCategory').value = category;
+            
+            showToast('✅ 已智能填充表单', 'success');
+        }
+        
+        // 画布交互
+        function onCanvasClick(e) {
+            if (!state.imageLoaded) {
+                showToast('⚠️ 请先上传底图', 'info');
+                return;
+            }
+            
+            // 如果是在选择区域，不处理点击
+            if (state.isSelecting) return;
+            
+            const rect = document.getElementById('floorImage').getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            
+            updateCoordsDisplay(x, y);
+            addMarker(x, y);
+            showToast(`📍 位置: (${x.toFixed(2)}, ${y.toFixed(2)})`, 'info');
+        }
+        
+        function onCanvasMouseDown(e) {
+            if (!state.imageLoaded) return;
+            
+            const rect = document.getElementById('floorImage').getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            
+            state.selectionStart = { x, y };
+            state.isSelecting = true;
+        }
+        
+        function onCanvasMouseMove(e) {
+            if (!state.isSelecting || !state.imageLoaded) return;
+            
+            const rect = document.getElementById('floorImage').getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            
+            document.querySelectorAll('.selection-box').forEach(s => s.remove());
+            
+            const start = state.selectionStart;
+            const width = Math.abs(x - start.x);
+            const height = Math.abs(y - start.y);
+            const left = Math.min(start.x, x);
+            const top = Math.min(start.y, y);
+            
+            const overlay = document.getElementById('canvasOverlay');
+            const box = document.createElement('div');
+            box.className = 'selection-box';
+            box.style.cssText = `left:${left}%;top:${top}%;width:${width}%;height:${height}%`;
+            overlay.appendChild(box);
+            
+            document.getElementById('coordW').textContent = width.toFixed(2);
+            document.getElementById('coordH').textContent = height.toFixed(2);
+            document.getElementById('coordWidthInput').value = width.toFixed(2);
+            document.getElementById('coordHeightInput').value = height.toFixed(2);
+            
+            updateCoordsDisplay(left + width / 2, top + height / 2);
+        }
+        
+        function onCanvasMouseUp() {
+            if (state.isSelecting) {
+                state.isSelecting = false;
+                document.querySelectorAll('.click-marker').forEach(m => m.remove());
+            }
+        }
+        
+        function updateCoordsDisplay(x, y) {
+            document.getElementById('coordX').textContent = x.toFixed(2);
+            document.getElementById('coordY').textContent = y.toFixed(2);
+            document.getElementById('coordXInput').value = x.toFixed(2);
+            document.getElementById('coordYInput').value = y.toFixed(2);
+        }
+        
+        function addMarker(x, y) {
+            document.querySelectorAll('.click-marker').forEach(m => m.remove());
+            
+            const overlay = document.getElementById('canvasOverlay');
+            const marker = document.createElement('div');
+            marker.className = 'click-marker';
+            marker.style.cssText = `left:${x}%;top:${y}%`;
+            overlay.appendChild(marker);
+        }
+        
+        function clearCanvas() {
+            document.getElementById('canvasOverlay').innerHTML = '';
+            document.getElementById('coordX').textContent = '0.00';
+            document.getElementById('coordY').textContent = '0.00';
+            document.getElementById('coordW').textContent = '0.00';
+            document.getElementById('coordH').textContent = '0.00';
+            document.getElementById('coordXInput').value = '';
+            document.getElementById('coordYInput').value = '';
+            document.getElementById('coordWidthInput').value = '';
+            document.getElementById('coordHeightInput').value = '';
+            state.markers = [];
+        }
+        
+        // 渲染POI标记
+        function renderPOIMarkers() {
+            const overlay = document.getElementById('canvasOverlay');
+            
+            state.poiList.forEach(poi => {
+                const marker = document.createElement('div');
+                marker.className = 'poi-marker';
+                marker.style.cssText = `left:${poi.x_coord}%;top:${poi.y_coord}%`;
+                marker.innerHTML = `<div class="poi-marker-label">${poi.name}</div>`;
+                marker.title = poi.name;
+                marker.onclick = () => editPOI(poi);
+                overlay.appendChild(marker);
+            });
+        }
+        
+        // 表单提交
+        async function onFormSubmit(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const data = {
+                id: formData.get('edit_id') || null,
+                name: formData.get('name'),
+                aliases: formData.get('aliases'),
+                category: formData.get('category'),
+                floor: formData.get('floor'),
+                x_coord: parseFloat(formData.get('x_coord')) || 0,
+                y_coord: parseFloat(formData.get('y_coord')) || 0,
+                width: parseFloat(formData.get('width')) || 0,
+                height: parseFloat(formData.get('height')) || 0,
+                description: formData.get('description'),
+                text_guide: formData.get('text_guide'),
+                scene_id: parseInt(formData.get('scene_id')) || 1,
+                floor_id: parseInt(formData.get('floor_id')) || 1
+            };
+            
+            if (!data.x_coord && !data.y_coord) {
+                showToast('⚠️ 请先在底图上标记位置', 'info');
+                return;
+            }
+            
+            if (!data.floor_id) {
+                showToast('⚠️ 请先选择或创建楼层', 'info');
+                return;
+            }
+            
+            try {
+                if (data.id) {
+                    // 更新
+                    const response = await fetch(`/admin/poi/${data.id}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            name: data.name,
+                            aliases: data.aliases,
+                            category: data.category,
+                            x_coord: data.x_coord,
+                            y_coord: data.y_coord,
+                            description: data.description,
+                            text_guide: data.text_guide
+                        })
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        showToast('✅ POI更新成功', 'success');
+                    } else {
+                        showToast('❌ 更新失败', 'error');
+                    }
+                } else {
+                    // 新增
+                    const response = await fetch('/admin/poi', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            floor_id: data.floor_id,
+                            name: data.name,
+                            aliases: data.aliases,
+                            category: data.category,
+                            x_coord: data.x_coord,
+                            y_coord: data.y_coord,
+                            description: data.description,
+                            text_guide: data.text_guide
+                        })
+                    });
+                    const result = await response.json();
+                    if (result.success) {
+                        showToast('✅ POI保存成功', 'success');
+                    } else {
+                        showToast('❌ 保存失败', 'error');
+                    }
+                }
+                
+                resetForm();
+                await loadPOIList();
+            } catch (error) {
+                console.error('保存失败:', error);
+                showToast('❌ 保存失败', 'error');
+            }
+        }
+        
+        function resetForm() {
+            document.getElementById('poiForm').reset();
+            document.getElementById('poiFloor').value = '1';
+            document.getElementById('editPoiId').value = '';
+            document.getElementById('saveBtn').textContent = '💾 保存';
+            state.editingId = null;
+            clearCanvas();
+        }
+        
+        // POI列表（真实API）
+        async function loadPOIList() {
+            const floorId = document.getElementById('floorIdInput').value;
+            if (!floorId) return;
+            
+            try {
+                const response = await fetch(`/admin/floor/${floorId}/pois`);
+                const data = await response.json();
+                state.poiList = data.pois || [];
+                filterAndRenderPOIList();
+                
+                // 如果在编辑模式，重新渲染画布上的标记
+                if (state.imageLoaded) {
+                    renderPOIMarkers();
+                }
+            } catch (error) {
+                console.error('加载POI失败:', error);
+                // 使用模拟数据作为降级
+                if (state.poiList.length === 0) {
+                    state.poiList = [
+                        { id: 1, name: '星巴克', aliases: 'Starbucks', category: 'food', floor: '1', x_coord: 25.5, y_coord: 30.2 },
+                        { id: 2, name: '卫生间', aliases: '', category: 'toilet', floor: '1', x_coord: 60.0, y_coord: 45.0 },
+                        { id: 3, name: '电梯', aliases: '', category: 'elevator', floor: '2', x_coord: 80.0, y_coord: 20.0 },
+                        { id: 4, name: '入口A', aliases: '主入口', category: 'entrance', floor: '1', x_coord: 10.0, y_coord: 50.0 },
+                        { id: 5, name: 'Nike专卖店', aliases: 'Nike', category: 'shop', floor: '2', x_coord: 40.0, y_coord: 35.0 },
+                        { id: 6, name: '招商银行ATM', aliases: '', category: 'atm', floor: '1', x_coord: 55.0, y_coord: 25.0 }
+                    ];
+                }
+                filterAndRenderPOIList();
+            }
+        }
+        
+        function filterPOIList() {
+            filterAndRenderPOIList();
+        }
+        
+        function filterAndRenderPOIList() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('filterCategory').value;
+            const floor = document.getElementById('filterFloor').value;
+            
+            state.filteredPOIList = state.poiList.filter(poi => {
+                const matchSearch = !search || poi.name.toLowerCase().includes(search) || (poi.aliases && poi.aliases.toLowerCase().includes(search));
+                const matchCategory = !category || poi.category === category;
+                const matchFloor = !floor || poi.floor === floor;
+                return matchSearch && matchCategory && matchFloor;
+            });
+            
+            renderPOITable();
+        }
+        
+        function renderPOITable() {
+            const tbody = document.getElementById('poiTableBody');
+            document.getElementById('poiCount').textContent = state.filteredPOIList.length;
+            
+            if (state.filteredPOIList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty-list"><div class="empty-list-icon">📋</div>暂无数据</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = state.filteredPOIList.map(poi => `
+                <tr>
+                    <td>${poi.id}</td>
+                    <td class="poi-name-cell">${categoryIcons[poi.category]} ${poi.name}</td>
+                    <td><small style="color:#999">${poi.aliases || '-'}</small></td>
+                    <td><span class="category-badge category-${poi.category}">${categoryNames[poi.category]}</span></td>
+                    <td><span class="floor-badge">${poi.floor}F</span></td>
+                    <td class="poi-coords">(${poi.x_coord}, ${poi.y_coord})</td>
+                    <td class="poi-actions">
+                        <button class="btn btn-edit" onclick="editPOIFromList(${poi.id})">✏️</button>
+                        <button class="btn btn-danger" onclick="showDeleteModal(${poi.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function editPOIFromList(id) {
+            switchTab('edit');
+            const poi = state.poiList.find(p => p.id === id);
+            if (poi) {
+                loadPOIToForm(poi);
+            }
+        }
+        
+        function editPOI(poi) {
+            switchTab('edit');
+            loadPOIToForm(poi);
+        }
+        
+        function loadPOIToForm(poi) {
+            document.getElementById('poiName').value = poi.name || '';
+            document.getElementById('poiAliases').value = poi.aliases || '';
+            document.getElementById('poiCategory').value = poi.category || '';
+            document.getElementById('poiFloor').value = poi.floor || '1';
+            document.getElementById('poiHours').value = poi.hours || '';
+            document.getElementById('poiDesc').value = poi.description || '';
+            document.getElementById('poiGuide').value = poi.text_guide || '';
+            document.getElementById('coordXInput').value = poi.x_coord || '';
+            document.getElementById('coordYInput').value = poi.y_coord || '';
+            document.getElementById('editPoiId').value = poi.id;
+            document.getElementById('saveBtn').textContent = '💾 更新';
+            
+            updateCoordsDisplay(poi.x_coord || 0, poi.y_coord || 0);
+            addMarker(poi.x_coord || 0, poi.y_coord || 0);
+            
+            state.editingId = poi.id;
+            showToast('✏️ 已加载POI数据，可进行编辑', 'info');
+        }
+        
+        // 删除
+        function showDeleteModal(id) {
+            const poi = state.poiList.find(p => p.id === id);
+            if (!poi) return;
+            
+            state.deletingId = id;
+            document.getElementById('deletePoiName').textContent = poi.name;
+            document.getElementById('deleteModal').classList.add('show');
+        }
+        
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.remove('show');
+            state.deletingId = null;
+        }
+        
+        async function confirmDelete() {
+            if (!state.deletingId) return;
+            
+            try {
+                const response = await fetch(`/admin/poi/${state.deletingId}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    state.poiList = state.poiList.filter(p => p.id !== state.deletingId);
+                    closeDeleteModal();
+                    filterAndRenderPOIList();
+                    renderPOIMarkers();
+                    showToast('✅ POI已删除', 'success');
+                } else {
+                    showToast('❌ 删除失败', 'error');
+                }
+            } catch (error) {
+                console.error('删除失败:', error);
+                showToast('❌ 删除失败', 'error');
+            }
+        }
+        
+        // Toast提示
+        function showToast(message, type) {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `<div style="padding:14px 20px;color:white;">${message}</div>`;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'slideIn 0.3s ease-out reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

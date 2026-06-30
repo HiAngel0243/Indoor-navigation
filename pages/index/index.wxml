@@ -1,0 +1,101 @@
+<view class="container">
+  <view class="header">
+    <text class="title">当前位置：{{locationDesc}}</text>
+    <text class="subtitle">坐标：({{currentX}}, {{currentY}})</text>
+  </view>
+
+  <view class="start-point" bindtap="onStartPointTap">
+    <text class="start-point-label">起点：</text>
+    <text class="start-point-value">{{startPointName || '未设置'}}</text>
+    <text class="start-point-hint">点击修改</text>
+  </view>
+
+  <view class="search-box">
+    <input 
+      class="search-input" 
+      placeholder="🔍 搜索店铺或设施"
+      value="{{searchKeyword}}"
+      bindinput="onSearchInput"
+      bindconfirm="onSearchConfirm"
+    />
+    <button class="search-btn" bindtap="onSearchConfirm">搜索</button>
+  </view>
+
+  <view class="type-tabs">
+    <view 
+      wx:for="{{[{label:'全部',value:''},{label:'厕所',value:'toilet'},{label:'餐饮',value:'shop'},{label:'入口',value:'entrance'}]}}" 
+      wx:key="value"
+      class="type-tab {{currentType === item.value ? 'active' : ''}}"
+      bindtap="onTypeChange"
+      data-type="{{item.value}}"
+    >
+      {{item.label}}
+    </view>
+  </view>
+
+  <view class="map-container">
+    <image 
+      class="floor-map" 
+      src="/pages/index/images/floor_plan.png" 
+      mode="widthFix"
+      binderror="onMapError"
+    ></image>
+    <view 
+      class="marker start-marker"
+      style="left: {{startX}}%; top: {{startY}}%;"
+      wx:if="{{startX > 0 || startY > 0}}"
+      bindtap="onMarkerTap"
+      data-type="start"
+    >
+      <view class="marker-dot"></view>
+      <view class="marker-label">起点</view>
+    </view>
+    <view 
+      class="marker target-marker"
+      style="left: {{targetX}}%; top: {{targetY}}%;"
+      wx:if="{{targetX >= 0 && targetY >= 0 && nearestLocation}}"
+      bindtap="onMarkerTap"
+      data-type="target"
+    >
+      <view class="marker-dot"></view>
+      <view class="marker-label">{{nearestLocation.name}}</view>
+    </view>
+    <view 
+      class="marker user-marker"
+      style="left: {{currentX}}%; top: {{currentY}}%;"
+      wx:if="{{currentX && currentY}}"
+    >
+      <view class="marker-dot user-dot"></view>
+      <view class="marker-label">我的位置</view>
+    </view>
+  </view>
+
+  <view class="card {{selectedMarker === 'target' ? 'card-highlight' : ''}}" bindtap="onCardTap">
+    <text class="card-label">推荐目的地</text>
+    <text class="card-name">{{name}}</text>
+  </view>
+
+  <view class="time-box">
+    <text class="time-label">预计步行时间</text>
+    <text class="time-value">{{time}}</text>
+    <text class="time-unit">秒</text>
+  </view>
+
+  <button class="refresh-btn" bindtap="onRefresh">模拟移动并刷新</button>
+
+  <view class="history-section" wx:if="{{history.length > 0}}">
+    <text class="history-title">最近去过</text>
+    <view class="history-list">
+      <view 
+        wx:for="{{history}}" 
+        wx:key="index" 
+        class="history-item"
+        bindtap="onHistoryClick"
+        data-name="{{item}}"
+      >
+        <text class="history-dot">●</text>
+        <text class="history-name">{{item}}</text>
+      </view>
+    </view>
+  </view>
+</view>
